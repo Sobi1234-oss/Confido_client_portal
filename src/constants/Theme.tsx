@@ -21,6 +21,8 @@ export const Colors = {
   portaltext: '#333333',
   skyblue: '#007bff',
   blue: '#6366F1',
+  logoutBg: '#FFF1F1',    // Soft Red background
+  dangerText: '#FF4D4D'
 };
 
 export const Typography = {

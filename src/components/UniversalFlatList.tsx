@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import LoaderBar from './LoaderBar';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -41,8 +42,7 @@ const UniversalFlatList = ({
   if (isLoading && !data?.length) {
     return (
       <View style={[styles.center, { paddingBottom: insets.bottom }]}>
-        <ActivityIndicator size="large" color="#6366F1" />
-        <Text style={styles.loadingText}>Fetching records...</Text>
+       <LoaderBar height={3} />
       </View>
     );
   }
@@ -71,7 +71,7 @@ const UniversalFlatList = ({
         keyExtractor={(item, index) => item.id?.toString() || index.toString()}
         contentContainerStyle={[
           styles.listContent, 
-          { paddingBottom: insets.bottom + 100 } 
+          { paddingBottom: insets.bottom} 
         ]}
         showsVerticalScrollIndicator={false}
         
@@ -119,8 +119,7 @@ const styles = StyleSheet.create({
   },
   center: { 
     flex: 1, 
-    justifyContent: 'center', 
-    alignItems: 'center',
+    justifyContent: 'flex-start', 
     backgroundColor: '#FFF5EC',
   },
   loadingText: {

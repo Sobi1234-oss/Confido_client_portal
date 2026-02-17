@@ -3,6 +3,7 @@ import { loginUser } from './apiFunctions'
 import useAuthStore from '../store/authStore'
 import { updateClientProfile } from "./apiFunctions";
 import * as api from './apiFunctions';
+
 export const useLoginMutation = () => {
   const setUser = useAuthStore((state) => state.setUser)
   return useMutation({

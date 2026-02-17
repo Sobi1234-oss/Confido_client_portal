@@ -15,7 +15,7 @@ import {
   MaterialCommunityIcons 
 } from '@expo/vector-icons'; 
 import { useClientProfileQuery } from "../../apis/queries";
-
+import LoaderBar from '../LoaderBar';
 const { width } = Dimensions.get('window');
 
 const ClientProfileOverview = () => {
@@ -38,7 +38,7 @@ const ClientProfileOverview = () => {
   if (isLoading) {
     return (
       <View style={[styles.card, styles.loadingCenter]}>
-        <ActivityIndicator size="small" color="#FF6D42" />
+        {isLoading && <LoaderBar height={2} />}
       </View>
     );
   }
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
     }),
   },
   loadingCenter: {
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     alignItems: 'center',
   },
   headerSection: {

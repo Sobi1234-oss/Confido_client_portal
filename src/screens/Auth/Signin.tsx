@@ -1,67 +1,70 @@
 import React, { useState } from 'react';
-import { 
-  StyleSheet, 
-  View, 
-  Text, 
-  TextInput, 
-  TouchableOpacity, 
-  KeyboardAvoidingView, 
-  Platform, 
-  TouchableWithoutFeedback, 
-  Keyboard, 
-  ScrollView, 
-  ActivityIndicator,
-  Alert,
-  StatusBar 
+import {
+  StyleSheet,
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  TouchableWithoutFeedback,
+  Keyboard,
+  ScrollView,
+  StatusBar
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, CommonActions } from '@react-navigation/native';
 
-// API & Store Imports
-import { useLoginMutation } from '../../apis/mutations'; // This should use your loginUser function
+import { useLoginMutation } from '../../apis/mutations';
 import useAuthStore from '../../store/authStore';
 import { Colors, Typography } from '../../constants/Theme';
-
+import OnboardingButton from '../../components/buttons/onboardingButton';
+import SuccessModal from '../../components/SuccessModal';
+import useMobileAppConfigStore from '../../store/mobileAppConfigStore';
 export default function SignInScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  
-  // 1. Hook into your Global Auth Store
+  const config = useMobileAppConfigStore((state) => state.config);
   const setUser = useAuthStore((state) => state.setUser);
-  
-  // 2. Hook into your Mutation
   const loginMutation = useLoginMutation();
 
   const [form, setForm] = useState({ username: '', password: '' });
+  
+  // Modal State
+  const [modalVisible, setModalVisible] = useState(false);
+  const [modalConfig, setModalConfig] = useState({ type: 'success', message: '' });
 
   const handleSignIn = () => {
-    // Basic Client-side Validation
     if (!form.username.trim() || !form.password.trim()) {
-      Alert.alert("Input Required", "Please enter both username and password.");
+      setModalConfig({ type: 'error', message: 'Please enter both username and password.' });
+      setModalVisible(true);
       return;
     }
 
-    // 3. Call the API through the mutation
     loginMutation.mutate(
       { username: form.username, password: form.password },
       {
         onSuccess: (data) => {
-          // Store user info in your AuthStore
           setUser(data);
+          setModalConfig({ type: 'success', message: 'Logged in successfully! Welcome back.' });
+          setModalVisible(true);
 
-          // 4. Production Navigation: Reset stack to Home/Main
-          // This prevents user from going "Back" to Login after success
-          navigation.dispatch(
-            CommonActions.reset({
-              index: 0,
-              routes: [{ name: 'MainTabs' }], // Change 'MainTabs' to your home route name
-            })
-          );
+          setTimeout(() => {
+            navigation.dispatch(
+              CommonActions.reset({
+                index: 0,
+                routes: [{ name: 'MainTabs' }],
+              })
+            );
+          }, 2000);
         },
-        onError: (error) => {
-          // Handles the "throw new Error" from your apifunction
-          Alert.alert("Login Failed", error.message || "Invalid Credentials");
+        onError: (error: any) => {
+          setModalConfig({
+            type: 'error',
+            message: error.message || "Invalid Credentials. Please try again."
+          });
+          setModalVisible(true);
         }
       }
     );
@@ -70,14 +73,11 @@ export default function SignInScreen() {
   return (
     <View style={[styles.container, { backgroundColor: Colors.white }]}>
       <StatusBar barStyle="dark-content" />
-      
-      {/* 5. FIXED HEADER: Respects the notch/top insets */}
+
+      {/* Header */}
       <View style={[styles.headerContainer, { paddingTop: insets.top }]}>
         <View style={styles.headerContent}>
-          <TouchableOpacity 
-            style={styles.backButton} 
-            onPress={() => navigation.goBack()}
-          >
+          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
             <Feather name="chevron-left" size={26} color={Colors.textDark} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Sign In</Text>
@@ -86,11 +86,11 @@ export default function SignInScreen() {
       </View>
 
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <KeyboardAvoidingView 
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.inner}
         >
-          <ScrollView 
+          <ScrollView
             contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 20 }]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
@@ -110,10 +110,10 @@ export default function SignInScreen() {
                   autoCapitalize="none"
                   value={form.username}
                   onChangeText={(text) => setForm({ ...form, username: text })}
-                  editable={!loginMutation.isPending} // Disable while loading
+                  editable={!loginMutation.isPending}
                 />
               </View>
-              
+
               <View style={styles.inputWrapper}>
                 <Text style={styles.label}>Password</Text>
                 <TextInput
@@ -123,7 +123,7 @@ export default function SignInScreen() {
                   secureTextEntry
                   value={form.password}
                   onChangeText={(text) => setForm({ ...form, password: text })}
-                  editable={!loginMutation.isPending} // Disable while loading
+                  editable={!loginMutation.isPending}
                 />
               </View>
 
@@ -131,25 +131,24 @@ export default function SignInScreen() {
                 <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity 
-                activeOpacity={0.8}
-                style={[
-                  styles.signInButton, 
-                  loginMutation.isPending && { opacity: 0.7 }
-                ]} 
+              <OnboardingButton
+                title="Sign In"
                 onPress={handleSignIn}
-                disabled={loginMutation.isPending}
-              >
-                {loginMutation.isPending ? (
-                  <ActivityIndicator color={Colors.white} />
-                ) : (
-                  <Text style={styles.signInText}>Sign In</Text>
-                )}
-              </TouchableOpacity>
+                isLoading={loginMutation.isPending}
+                style={styles.signInButton}
+              />
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
       </TouchableWithoutFeedback>
+
+      {/* MODAL PLACED AT THE ROOT FOR VISIBILITY */}
+      <SuccessModal
+        show={modalVisible}
+        onClose={() => setModalVisible(false)}
+        type={modalConfig.type as any}
+        message={modalConfig.message}
+      />
     </View>
   );
 }
@@ -218,28 +217,16 @@ const styles = StyleSheet.create({
     color: Colors.textDark,
     borderWidth: 1,
     borderColor: '#E5E7EB',
-    fontFamily: Typography.regular,
   },
   forgotPassword: { alignSelf: 'flex-end', marginBottom: 30 },
-  forgotPasswordText: { 
-    color: Colors.primary, 
-    fontFamily: Typography.fontMedium, 
-    fontSize: 14 
+  forgotPasswordText: {
+    color: Colors.primary,
+    fontSize: 14
   },
   signInButton: {
-    backgroundColor: Colors.primary, 
+    backgroundColor: Colors.primary,
     borderRadius: 15,
     paddingVertical: 18,
     alignItems: 'center',
-    elevation: 4,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-  },
-  signInText: { 
-    color: Colors.white, 
-    fontSize: 18, 
-    fontFamily: Typography.fontBold 
   },
 });

@@ -11,6 +11,8 @@ import {
 import Icons from '../../constants/icons'; 
 import Images from '../../constants/Images'; 
 import { Colors, Typography } from '../../constants/Theme';
+import { useTenantConfigQuery } from '../../apis/queries';
+import { ACTIVE_TENANT_ID } from '../../apis/tenantConfig';
 interface HomeHeaderProps {
   navigation?: any;
   onMenuPress: () => void;
@@ -22,6 +24,8 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({
   onMenuPress,
   notificationCount = 0
 }) => {
+   const { data: configData } = useTenantConfigQuery(ACTIVE_TENANT_ID);
+  const logoUrl = configData?.logo_url;
   return (
     <View style={styles.externalWrapper}>
       <View style={styles.safeArea}>
@@ -31,7 +35,7 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({
           {/* Logo Section - Uses flex to stay responsive */}
           <View style={styles.logoWrapper}>
             <Image
-              source={Images.welcome} 
+              source={ logoUrl ? { uri: logoUrl } : Images.offlinelogo} 
               style={styles.logoImage}
               resizeMode="contain"
             />

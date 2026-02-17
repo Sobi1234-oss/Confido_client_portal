@@ -7,7 +7,6 @@ import {
   StatusBar, 
   TouchableOpacity, 
   FlatList,
-  ActivityIndicator,
   RefreshControl,
   Platform
 } from 'react-native';
@@ -15,7 +14,11 @@ import { useNavigation } from '@react-navigation/native';
 import { Feather, FontAwesome5, MaterialCommunityIcons } from '@expo/vector-icons';
 import InternalHeader from '../components/headers/InternalHeader';
 import { useStudentListQuery } from '../apis/queries';
-import { Colors, Typography } from '../constants/Theme';
+import { Colors } from '../constants/Theme';
+import { GlobalStyles, scale } from '../constants/GlobalStyles';
+
+// Import your custom loader
+import LoaderBar from '../components/LoaderBar';
 
 const StudentItem = ({ item }: { item: any }) => {
   const navigation = useNavigation<any>();
@@ -28,41 +31,39 @@ const StudentItem = ({ item }: { item: any }) => {
   return (
     <TouchableOpacity 
       activeOpacity={0.8}
-      style={styles.card}
+      style={GlobalStyles.card}
       onPress={() => {
-         navigation.navigate('StudentDetails', { student: item  });
+          navigation.navigate('StudentDetails', { student: item });
       }}
     >
-      <View style={styles.cardHeader}>
-        {/* ID Badge at the start */}
-        <View style={styles.idBadge}>
-           <Text style={styles.idValue}>ID: {item.Student_id}</Text>
+      <View style={GlobalStyles.cardHeader}>
+        <View style={GlobalStyles.idBadge}>
+           <Text style={GlobalStyles.idValue}>ID: {item.Student_id}</Text>
         </View>
         
-        {/* Gender Badge */}
-        <View style={[styles.genderBadge, { backgroundColor: genderBg }]}>
-          <Text style={[styles.genderText, { color: genderColor }]}>
+        <View style={[GlobalStyles.statusBadge, { backgroundColor: genderBg }]}>
+          <Text style={[GlobalStyles.statusText, { color: genderColor }]}>
             {item.GENDER?.toUpperCase()}
           </Text>
         </View>
       </View>
 
-      <View style={styles.cardBody}>
+      <View style={GlobalStyles.cardBody}>
         <View style={styles.avatarRow}>
           <View style={styles.iconCircle}>
-            <FontAwesome5 name="user-graduate" size={20} color={Colors.textPrimary} />
+            <FontAwesome5 name="user-graduate" size={20 * scale} color={Colors.primary} />
           </View>
           <View style={styles.nameWrapper}>
-            <Text style={styles.label}>STUDENT NAME</Text>
-            <Text style={styles.studentName} numberOfLines={1}>{cleanName}</Text>
+            <Text style={GlobalStyles.label}>STUDENT NAME</Text>
+            <Text style={GlobalStyles.mainTitle} numberOfLines={1}>{cleanName}</Text>
           </View>
         </View>
       </View>
 
-      <View style={styles.cardFooter}>
+      <View style={GlobalStyles.cardFooter}>
         <View style={styles.viewProfileBox}>
-          <Text style={styles.viewProfileText}>View Full Profile</Text>
-          <Feather name="arrow-right" size={16} color={Colors.skyblue} />
+          <Text style={GlobalStyles.footerLinkText}>View Full Profile</Text>
+          <Feather name="arrow-right" size={16 * scale} color={Colors.skyblue} />
         </View>
       </View>
     </TouchableOpacity>
@@ -74,141 +75,74 @@ export default function StudentListScreen() {
   const { data, isLoading, refetch } = useStudentListQuery();
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={GlobalStyles.safeArea}>
       <StatusBar barStyle="dark-content" />
       <InternalHeader title="Students" onBackPress={() => navigation.goBack()} />
 
-      {isLoading ? (
-        <View style={styles.loaderContainer}>
-          <ActivityIndicator size="large" color={Colors.skyblue} />
-        </View>
-      ) : (
-        <FlatList
-          data={data || []}
-          keyExtractor={(item) => item.Student_id.toString()}
-          renderItem={({ item }) => <StudentItem item={item} />}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl refreshing={isLoading} onRefresh={refetch} tintColor={Colors.skyblue} />
-          }
-          ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <MaterialCommunityIcons name="account-off-outline" size={60} color={Colors.border} />
-              <Text style={styles.emptyText}>No students found.</Text>
+      <FlatList
+        data={data || []}
+        keyExtractor={(item) => item.Student_id.toString()}
+        renderItem={({ item }) => <StudentItem item={item} />}
+        contentContainerStyle={GlobalStyles.listContent}
+        showsVerticalScrollIndicator={false}
+        
+        // MOVED LOADER HERE
+        ListHeaderComponent={
+          isLoading ? (
+            <View style={styles.flatListLoader}>
+              <LoaderBar />
             </View>
-          }
-        />
-      )}
+          ) : null
+        }
+
+        refreshControl={
+          <RefreshControl 
+            refreshing={isLoading} 
+            onRefresh={refetch} 
+            tintColor="transparent" 
+            colors={['transparent']} 
+          />
+        }
+        ListEmptyComponent={
+          !isLoading ? (
+            <View style={GlobalStyles.emptyContainer}>
+              <MaterialCommunityIcons name="account-off-outline" size={60 * scale} color={Colors.border} />
+              <Text style={GlobalStyles.emptyText}>No students found.</Text>
+            </View>
+          ) : null
+        }
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: { 
-    flex: 1, 
-    backgroundColor: Colors.background, 
-  },
-  loaderContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  listContent: {
-    padding: 16,
-    paddingBottom: Platform.OS === 'ios' ? 110 : 110, 
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 20,
-    marginBottom: 16,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  idBadge: {
-    backgroundColor:Colors.background,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  idValue: {
-    fontSize: 13,
-    fontFamily: Typography.fontBold,
-    color: Colors.primary,
-  },
-  genderBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  genderText: {
-    fontSize: 11,
-    fontFamily: Typography.fontBold,
-  },
-  cardBody: {
-    marginBottom: 16,
+  // New style for the loader inside the FlatList
+  flatListLoader: {
+    height: 4,
+    width: '100%',
+    marginBottom: 10, // Gives a little space before the first card
   },
   avatarRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   iconCircle: {
-    width: 48,
-    height: 48,
+    width: 48 * scale,
+    height: 48 * scale,
     borderRadius: 15,
-    backgroundColor: '#E1F5FE',
+    backgroundColor: '#F0F4FF', 
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 15,
+    marginRight: 15 * scale,
   },
   nameWrapper: {
     flex: 1,
   },
-  label: {
-    fontSize: 10,
-    fontFamily: Typography.fontBold,
-    color: Colors.textSecondary,
-    letterSpacing: 0.5,
-    marginBottom: 2,
-  },
-  studentName: {
-    fontSize: 18,
-    fontFamily: Typography.fontBold,
-    color: Colors.portaltext,
-  },
-  cardFooter: {
-    paddingTop: 15,
-    borderTopWidth: 1,
-    borderTopColor: '#F0F3F5',
-  },
   viewProfileBox: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  viewProfileText: {
-    fontSize: 14,
-    fontFamily: Typography.fontMedium,
-    color: Colors.skyblue,
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    marginTop: 100,
-  },
-  emptyText: {
-    marginTop: 10,
-    fontSize: 16,
-    color: Colors.textSecondary,
-    fontFamily: Typography.fontMedium,
   },
 });

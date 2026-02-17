@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
-  View, TouchableOpacity, Text, SafeAreaView, StatusBar 
+  View, TouchableOpacity, Text, SafeAreaView, StatusBar, StyleSheet
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -9,7 +9,7 @@ import UniversalFlatList from '../../components/UniversalFlatList';
 import UniversalViewModal from '../../components/modals/UniversalViewModal'; // Import the new modal
 import { useInvoicesQuery } from '../../apis/queries';
 import { globalRequestStyles as styles } from '../Requests/GlobalRequestStyles';
-
+import { printInvoice } from './InvoicePrintService';
 // Expanded Interface based on your API response
 interface Invoice {
   ID: number;
@@ -92,9 +92,12 @@ export default function InvoiceScreen() {
             <Text style={styles.label}>Date: </Text>
             <Text style={styles.valueText}>{item.invoice_date}</Text>
           </View>
-          <TouchableOpacity>
-            <Feather name="printer" size={18} color="#6B7280" />
-          </TouchableOpacity>
+          <TouchableOpacity 
+          onPress={() => printInvoice(item)}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
+          <Feather name="printer" size={18} color="#6366F1" />
+        </TouchableOpacity>
         </View>
       </View>
     );
@@ -135,3 +138,4 @@ const getStatusStyles = (status: string) => {
   if (s.includes('confirmed') || s.includes('paid')) return { bg: '#E8F5E9', text: '#2E7D32' };
   return { bg: '#F3F4F6', text: '#374151' }; 
 };
+

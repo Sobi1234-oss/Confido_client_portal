@@ -13,12 +13,14 @@ interface InternalHeaderProps {
   title: string;
   onBackPress: () => void;
   onSearchPress?: () => void;
+  showSearch?: boolean;
 }
 
 const InternalHeader: React.FC<InternalHeaderProps> = ({
   title,
   onBackPress,
   onSearchPress,
+  showSearch = true,
 }) => {
   return (
     <View style={styles.externalWrapper}>
@@ -46,14 +48,17 @@ const InternalHeader: React.FC<InternalHeaderProps> = ({
 
           {/* Right Section: Search Button */}
           <View style={[styles.sideContainer, { alignItems: 'flex-end' }]}>
-            <TouchableOpacity 
-              onPress={onSearchPress} 
-              style={styles.iconButton}
-              activeOpacity={0.7}
-            >
-              
-              <Feather name="search" size={20} color="#666666" />
-            </TouchableOpacity>
+            {showSearch ? (
+              <TouchableOpacity 
+                onPress={onSearchPress} 
+                style={styles.iconButton}
+                activeOpacity={0.7}
+              >
+                <Feather name="search" size={20} color="#666666" />
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.iconButton} /> 
+            )}
           </View>
 
         </View>

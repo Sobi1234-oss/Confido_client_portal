@@ -1,21 +1,36 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
-  View, TouchableOpacity, Text, SafeAreaView, StatusBar, Alert, StyleSheet, Platform
+  View,
+  TouchableOpacity,
+  Text,
+  SafeAreaView,
+  StatusBar,
+  StyleSheet,
+  Platform,
+  Dimensions
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useQueryClient } from '@tanstack/react-query';
 
+// Components & Hooks
 import InternalHeader from '../../components/headers/InternalHeader';
 import UniversalFlatList from '../../components/UniversalFlatList';
+import LeaveApplicationCreateModal from '../../components/modals/LeaveApplicationCreateModal';
+import UniversalEditModal from '../../components/modals/UniversalEditModal';
+import SuccessModal from '../../components/SuccessModal'; // Added SuccessModal
 import { useLeaveApplicationsQuery, useStudentListQuery } from '../../apis/queries';
 import { useCreateLeaveMutation, useUpdateLeaveMutation } from '../../apis/mutations';
 import useAuthStore from '../../store/authStore';
-import { globalRequestStyles as styles } from './GlobalRequestStyles';
-import LeaveApplicationCreateModal from '../../components/modals/LeaveApplicationCreateModal';
-import UniversalEditModal from '../../components/modals/UniversalEditModal';
 
+// Styles
+import { globalRequestStyles as styles } from './GlobalRequestStyles';
+import PrimaryButton from '../../components/buttons/PrimaryButtons';
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const scale = SCREEN_WIDTH / 375;
+
+// --- Leave Item Component ---
 const LeaveItem = ({ item, onEdit }: { item: any, onEdit: (item: any) => void }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const cleanName = item.students?.split('-')[1]?.trim() || item.students || 'N/A';
@@ -26,22 +41,23 @@ const LeaveItem = ({ item, onEdit }: { item: any, onEdit: (item: any) => void })
   const statusText = isPending ? '#EF6C00' : isApproved ? '#2E7D32' : '#ff0101';
 
   const description = item.description || "No description provided.";
-  const displayedDescription = isExpanded ? description : description.slice(0, 50) + (description.length > 50 ? "..." : "");
+  const shouldShowSeeMore = description.length > 30;
+  const displayedDescription = isExpanded ? description : description.slice(0, 30);
 
   return (
     <View style={styles.itemInner}>
       <View style={styles.section}>
         <View style={styles.row}>
           <View style={styles.rowInner}>
-            <Text style={styles.label}>LV ID: </Text>
-            <Text style={styles.idValue}>{item.id}</Text>
+            <Text style={[styles.label, { fontSize: 12 * scale }]}>LV ID: </Text>
+            <Text style={[styles.idValue, { fontSize: 14 * scale }]}>{item.id}</Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <View style={[styles.statusBadge, { backgroundColor: statusBg, marginRight: 8 }]}>
-              <Text style={[styles.statusLabel, { color: statusText }]}>{item.status}</Text>
+              <Text style={[styles.statusLabel, { color: statusText, fontSize: 10 * scale }]}>{item.status}</Text>
             </View>
             <TouchableOpacity style={localStyles.editButton} onPress={() => onEdit(item)}>
-              <Feather name="edit-3" size={14} color="#6366F1" />
+              <Feather name="edit-3" size={14 * scale} color="#6366F1" />
             </TouchableOpacity>
           </View>
         </View>
@@ -50,38 +66,47 @@ const LeaveItem = ({ item, onEdit }: { item: any, onEdit: (item: any) => void })
 
       <View style={styles.section}>
         <View style={styles.rowInner}>
-          <Text style={styles.label}>Student: </Text>
-          <Text style={styles.valueText}>{cleanName}</Text>
+          <Text style={[styles.label, { fontSize: 12 * scale }]}>Student: </Text>
+          <Text style={[styles.valueText, { fontSize: 14 * scale }]}>{cleanName}</Text>
         </View>
         <View style={styles.divider} />
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.inlineContainer}>
-          <Text style={styles.label}>Reason: </Text>
-          <Text style={styles.valueText}>{displayedDescription}</Text>
-          {description.length > 50 && !isExpanded && (
-            <Text style={styles.seeMoreLink} onPress={() => setIsExpanded(true)}> See More</Text>
-          )}
+        <Text style={[styles.label, { fontSize: 12 * scale }]}>
+          Reason:{" "}
+          <Text style={[styles.valueText, { fontSize: 14 * scale, fontWeight: '400' }]}>
+            {displayedDescription}
+            {!isExpanded && shouldShowSeeMore ? "... " : " "}
+            {shouldShowSeeMore && (
+              <Text
+                style={localStyles.seeMoreText}
+                onPress={() => setIsExpanded(!isExpanded)}
+              >
+                {isExpanded ? "See Less" : "See More"}
+              </Text>
+            )}
+          </Text>
         </Text>
       </View>
 
       <View style={styles.cardFooter}>
         <View style={styles.dateRow}>
-          <Feather name="calendar" size={14} color="#6366F1" style={{ marginRight: 6 }} />
-          <Text style={[styles.valueText, { fontSize: 13 }]}>{item.from_date} — {item.to_date}</Text>
+          <Feather name="calendar" size={14 * scale} color="#6366F1" style={{ marginRight: 6 }} />
+          <Text style={[styles.valueText, { fontSize: 13 * scale }]}>{item.from_date} — {item.to_date}</Text>
         </View>
       </View>
     </View>
   );
 };
 
+// --- Main Screen Component ---
 export default function LeaveApplicationsScreen() {
   const navigation = useNavigation<any>();
   const user = useAuthStore((state) => state.user);
   const queryClient = useQueryClient();
 
-  const { data: leaveData, isLoading, refetch } = useLeaveApplicationsQuery();
+  const { data: rawData, isLoading, refetch } = useLeaveApplicationsQuery();
   const { data: students } = useStudentListQuery();
   const createMutation = useCreateLeaveMutation();
   const updateMutation = useUpdateLeaveMutation();
@@ -92,6 +117,18 @@ export default function LeaveApplicationsScreen() {
 
   const [showPicker, setShowPicker] = useState(false);
   const [pickerField, setPickerField] = useState<'FROMDATE' | 'TODATE' | null>(null);
+
+  // SuccessModal States
+  const [successModalVisible, setSuccessModalVisible] = useState(false);
+  const [successModalConfig, setSuccessModalConfig] = useState<{ type: 'success' | 'error', message: string }>({
+    type: 'success',
+    message: ''
+  });
+
+  const sortedData = useMemo(() => {
+    if (!rawData) return [];
+    return [...rawData].sort((a, b) => Number(b.id) - Number(a.id));
+  }, [rawData]);
 
   const studentMap = useMemo(() => {
     const map: Record<string, string> = {};
@@ -113,14 +150,12 @@ export default function LeaveApplicationsScreen() {
 
     setEditData({
       CR_LEAVE_ID: leave.cr_leave_id,
-      STUDENT_ID: realStudentId, 
+      STUDENT_ID: realStudentId,
       STUDENT_NAME: leave.students,
       FROMDATE: leave.from_date,
       TODATE: leave.to_date,
-      DESCRIPTION: leave.description, // Kept in state just in case, but won't be edited
       STATUS: leave.status
     });
-
     setIsEditModalOpen(true);
   };
 
@@ -140,14 +175,14 @@ export default function LeaveApplicationsScreen() {
     const value = editData[pickerField];
     const parts = value.split('-');
     if (parts.length < 3) return new Date();
-    
+
     let d: Date;
     if (parts[0].length === 4) {
-       d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
     } else {
-       const monthsMap: any = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
-       const monthIdx = isNaN(Number(parts[1])) ? monthsMap[parts[1].toUpperCase()] : Number(parts[1]) - 1;
-       d = new Date(Number(parts[2]), monthIdx, Number(parts[0]));
+      const monthsMap: any = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
+      const monthIdx = isNaN(Number(parts[1])) ? monthsMap[parts[1].toUpperCase()] : Number(parts[1]) - 1;
+      d = new Date(Number(parts[2]), monthIdx, Number(parts[0]));
     }
     return isNaN(d.getTime()) ? new Date() : d;
   };
@@ -157,7 +192,6 @@ export default function LeaveApplicationsScreen() {
       if (!dateStr || dateStr.includes('NaN')) return "";
       const parts = dateStr.split('-');
       let d: Date;
-
       if (parts[0].length === 4) {
         d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
       } else {
@@ -166,7 +200,6 @@ export default function LeaveApplicationsScreen() {
         const monthIndex = isNaN(Number(monthPart)) ? monthsMap[monthPart] : Number(monthPart) - 1;
         d = new Date(Number(parts[2]), monthIndex, Number(parts[0]));
       }
-
       const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
       return `${String(d.getDate()).padStart(2, '0')}-${months[d.getMonth()]}-${d.getFullYear()}`;
     };
@@ -178,7 +211,6 @@ export default function LeaveApplicationsScreen() {
       STUDENT_ID: String(editData.STUDENT_ID),
       FROMDATE: formatDateForAPI(formData.FROMDATE || editData.FROMDATE),
       TODATE: formatDateForAPI(formData.TODATE || editData.TODATE),
-      // DESCRIPTION removed from payload as per request
       STATUS: editData.STATUS,
       LEAVE_FOR_ALL: 0
     };
@@ -186,31 +218,51 @@ export default function LeaveApplicationsScreen() {
     updateMutation.mutate(payload as any, {
       onSuccess: (res: any) => {
         if (res.status === "false" || res.status === false) {
-          Alert.alert("Server Rejected", res.message);
+          setSuccessModalConfig({ type: 'error', message: res.message || "Update rejected by server" });
+          setSuccessModalVisible(true);
         } else {
           queryClient.invalidateQueries({ queryKey: ['leaveApplications'] });
           setIsEditModalOpen(false);
-          Alert.alert("Success", "Leave dates updated successfully");
+          setSuccessModalConfig({ type: 'success', message: "Leave dates updated successfully" });
+          setSuccessModalVisible(true);
         }
       },
-      onError: (err: any) => {
-        Alert.alert("Error", "Network error occurred");
+      onError: () => {
+        setSuccessModalConfig({ type: 'error', message: "Network error occurred" });
+        setSuccessModalVisible(true);
       }
     });
   };
 
-  const handleSaveLeave = (formData: any) => {
-    createMutation.mutate({
-      ...formData,
-      TENANT_ID: user?.tenant_id,
-      CLIENT_ID: user?.client_id,
-    }, {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ['leaveApplications'] });
-        Alert.alert("Success", "Leave applied successfully");
-        setIsModalOpen(false);
-      }
+  const handleSaveLeave = async (formData: any) => {
+    console.log("--- Starting Batch Submission ---");
+
+    const mutationPromises = formData.STUDENT_IDS.map((sId: string) => {
+      const payload = {
+        TENANT_ID: user?.tenant_id,
+        CLIENT_ID: user?.client_id,
+        FROMDATE: formData.FROMDATE,
+        TODATE: formData.TODATE,
+        DESCRIPTION: formData.DESCRIPTION,
+        LEAVE_FOR_ALL: formData.LEAVE_FOR_ALL, 
+        STUDENT_ID: sId,
+      };
+      console.log(`Submitting for student: ${sId}`);
+      return createMutation.mutateAsync(payload);
     });
+
+    try {
+      await Promise.all(mutationPromises);
+      console.log("--- All Applications Successful ---");
+      queryClient.invalidateQueries({ queryKey: ['leaveApplications'] });
+      setIsModalOpen(false);
+      setSuccessModalConfig({ type: 'success', message: "All leave applications created successfully" });
+      setSuccessModalVisible(true);
+    } catch (error) {
+      console.error("--- Batch Submission Error ---", error);
+      setSuccessModalConfig({ type: 'error', message: "One or more applications failed" });
+      setSuccessModalVisible(true);
+    }
   };
 
   return (
@@ -219,18 +271,21 @@ export default function LeaveApplicationsScreen() {
       <View style={styles.mainContainer}>
         <InternalHeader title="Leave Requests" onBackPress={() => navigation.goBack()} />
 
-        <View style={styles.topActions}>
-          <TouchableOpacity style={styles.lightCreateBtn} onPress={() => setIsModalOpen(true)}>
-            <Text style={styles.lightCreateBtnText}>Apply Leave</Text>
-          </TouchableOpacity>
+        <View style={[styles.topActions, { paddingHorizontal: 16 * scale }]}>
+          <PrimaryButton
+            title="Apply Leave"
+            onPress={() => setIsModalOpen(true)}
+          />
         </View>
 
-        <UniversalFlatList
-          data={leaveData}
-          isLoading={isLoading}
-          onRefresh={refetch}
-          renderItem={({ item }: any) => <LeaveItem item={item} onEdit={handleEditPress} />}
-        />
+        <View style={styles.listWrapper}>
+          <UniversalFlatList
+            data={sortedData}
+            isLoading={isLoading}
+            onRefresh={refetch}
+            renderItem={({ item }: any) => <LeaveItem item={item} onEdit={handleEditPress} />}
+          />
+        </View>
 
         {showPicker && (
           <DateTimePicker
@@ -282,8 +337,14 @@ export default function LeaveApplicationsScreen() {
                 setShowPicker(true);
               }
             }
-            // Reason (DESCRIPTION) field has been removed
           ]}
+        />
+
+        <SuccessModal
+          show={successModalVisible}
+          onClose={() => setSuccessModalVisible(false)}
+          type={successModalConfig.type}
+          message={successModalConfig.message}
         />
       </View>
     </SafeAreaView>
@@ -291,5 +352,16 @@ export default function LeaveApplicationsScreen() {
 }
 
 const localStyles = StyleSheet.create({
-  editButton: { backgroundColor: '#F3F4F6', padding: 6, borderRadius: 8, borderWidth: 1, borderColor: '#E5E7EB' }
+  editButton: {
+    backgroundColor: '#F3F4F6',
+    padding: 6 * scale,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#E5E7EB'
+  },
+  seeMoreText: {
+    color: '#6366F1',
+    fontSize: 13 * scale,
+    fontWeight: 'bold',
+  }
 });

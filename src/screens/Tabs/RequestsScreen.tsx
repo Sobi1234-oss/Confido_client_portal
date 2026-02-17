@@ -59,7 +59,7 @@ export default function RequestsScreen() {
       <InternalHeader 
         title="Requests" 
         onBackPress={() => navigation.goBack()} 
-        onSearchPress={() => {}} 
+        onSearchPress={() => {}} showSearch={false}
       />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>

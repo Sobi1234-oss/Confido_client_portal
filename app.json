@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "C_C_P_APP",
-    "slug": "C_C_P_APP",
-    "version": "1.0.4",
+    "name": "Confido Client Portal",
+    "slug": "Confido-Client-Portal",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -16,6 +16,11 @@
       "supportsTablet": true
     },
     "android": {
+      "permissions": [
+        "WRITE_EXTERNAL_STORAGE",
+        "READ_EXTERNAL_STORAGE",
+        "ACCESS_MEDIA_LOCATION"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#ffffff"
@@ -32,13 +37,15 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-asset"
     ],
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "f198ef9b-67d3-4229-b075-19a8eed5a8f7"
+        "projectId": "5abf18e2-0af4-48c3-9856-8e92f0e9b968"
       }
-    }
+    },
+    "owner": "sobi0.00"
   }
 }

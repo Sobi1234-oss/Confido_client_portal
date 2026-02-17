@@ -1,8 +1,9 @@
 import axios from 'axios';
 import { getOAuthToken } from './authConfig';
 
+// 1. Initialize with an empty or placeholder baseURL
 const axiosInstance = axios.create({
-  baseURL: 'https://erp.fusionlogics.com/ords/p2/api/v1/confido_client_portal',
+  baseURL: '', 
   timeout: 15000,
   headers: {
     'Accept': 'application/json',
@@ -10,9 +11,26 @@ const axiosInstance = axios.create({
   },
 });
 
+/**
+ * PRODUCTION HELPER:
+ * Call this function immediately after fetching your Mobile App Config API.
+ */
+export const setDynamicBaseUrl = (url) => {
+  if (url) {
+    
+    axiosInstance.defaults.baseURL = url;
+    console.log(`🚀 Axios Base URL dynamically set to: ${url}`);
+  }
+};
 
+// Request Interceptor
 axiosInstance.interceptors.request.use(
   async (config) => {
+    // If baseURL is still empty, we can prevent the request or log a warning
+    if (!config.baseURL) {
+      console.warn('⚠️ API request made before Base URL was initialized.');
+    }
+
     try {
       const token = await getOAuthToken();
       if (token) {
@@ -26,12 +44,11 @@ axiosInstance.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-
+// Response Interceptor
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-   
       console.warn('Unauthorized! Potential expired token.');
     }
     return Promise.reject(error);

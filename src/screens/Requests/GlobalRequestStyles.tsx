@@ -10,7 +10,7 @@ export const globalRequestStyles = StyleSheet.create({
     flex: 1,
   },
   listWrapper: {
-    flex: 1,
+    flex: 1,paddingBottom: 0
   },
   topActions: {
     flexDirection: 'row',

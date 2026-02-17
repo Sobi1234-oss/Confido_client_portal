@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   View, 
   StyleSheet, 
@@ -6,8 +6,8 @@ import {
   TouchableOpacity, 
   Text, 
   FlatList, 
-  ActivityIndicator,
   RefreshControl,
+  StatusBar,
   Platform
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -15,46 +15,75 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import InternalHeader from '../components/headers/InternalHeader';
 import { useClientSubscriptionsQuery } from '../apis/queries';
 import { Colors, Typography } from '../constants/Theme';
+import { GlobalStyles, scale } from '../constants/GlobalStyles';
+
+// Import your custom loader
+import LoaderBar from '../components/LoaderBar';
 
 const SubscriptionItem = ({ item }: { item: any }) => {
   const navigation = useNavigation<any>();
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const courseName = item.course || '';
+  const isLongCourse = courseName.length > 50;
+  const displayedCourse = isLongCourse && !isExpanded 
+    ? `${courseName.substring(0, 50)}...` 
+    : courseName;
 
   return (
     <TouchableOpacity 
-      style={styles.card} 
+      style={GlobalStyles.card} 
       activeOpacity={0.8}
       onPress={() => navigation.navigate('SubscriptionDetails', { 
         subscriptionId: item.SUBSCRIPTION_ID 
       })}
     >
-      <View style={styles.cardHeader}>
-        {/* ID moved to the top start */}
-        <View style={styles.idBadge}>
-           <Text style={styles.idValue}>ID:  {item.SUBSCRIPTION_ID}</Text>
+      <View style={GlobalStyles.cardHeader}>
+        <View style={GlobalStyles.idBadge}>
+           <Text style={GlobalStyles.idValue}>ID: {item.SUBSCRIPTION_ID}</Text>
         </View>
-        <View style={styles.statusBadge}>
-          <Text style={styles.statusText}>ACTIVE</Text>
+        <View style={[GlobalStyles.statusBadge, { backgroundColor: '#E8F5E9' }]}>
+          <Text style={[GlobalStyles.statusText, { color: '#2E7D32' }]}>ACTIVE</Text>
         </View>
       </View>
 
-      <View style={styles.cardBody}>
-        {/* Student Name now follows the ID */}
-        <Text style={styles.studentLabel}>STUDENT</Text>
-        <Text style={styles.studentName} numberOfLines={1}>
+      <View style={GlobalStyles.cardBody}>
+        <Text style={GlobalStyles.label}>STUDENT</Text>
+        <Text style={GlobalStyles.mainTitle} numberOfLines={1}>
           {item.student?.trim() || 'No Student'}
         </Text>
         
         <View style={styles.courseWrapper}>
-           <MaterialCommunityIcons name="book-open-variant" size={14} color={Colors.textSecondary} />
-           <Text style={styles.courseName} numberOfLines={1}>
-             {item.course}
-           </Text>
+           <MaterialCommunityIcons 
+             name="book-open-variant" 
+             size={14 * scale} 
+             color={Colors.textSecondary} 
+             style={{ marginTop: 2 }}
+           />
+           <View style={{ flex: 1, marginLeft: 6 * scale }}>
+              <Text style={GlobalStyles.subTitle}>
+                {displayedCourse}
+              </Text>
+              {isLongCourse && (
+                <TouchableOpacity 
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    setIsExpanded(!isExpanded);
+                  }}
+                  style={styles.seeMoreBtn}
+                >
+                  <Text style={styles.seeMoreText}>
+                    {isExpanded ? 'See Less' : 'See More'}
+                  </Text>
+                </TouchableOpacity>
+              )}
+           </View>
         </View>
       </View>
 
-      <View style={styles.cardFooter}>
-        <Text style={styles.viewDetailText}>View Subscription Details</Text>
-        <Feather name="chevron-right" size={18} color={Colors.skyblue} />
+      <View style={GlobalStyles.cardFooter}>
+        <Text style={GlobalStyles.footerLinkText}>View Subscription Details</Text>
+        <Feather name="chevron-right" size={18 * scale} color={Colors.skyblue} />
       </View>
     </TouchableOpacity>
   );
@@ -65,123 +94,71 @@ export default function SubscriptionScreen() {
   const { data, isLoading, refetch } = useClientSubscriptionsQuery();
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={GlobalStyles.safeArea}>
+      <StatusBar barStyle="dark-content" />
       <InternalHeader title="Subscriptions" onBackPress={() => navigation.goBack()} />
       
-      {isLoading ? (
-        <View style={styles.loaderContainer}>
-          <ActivityIndicator size="large" color={Colors.skyblue} />
+      {/* TOP LOADER BAR 
+          Pinned to the top so it doesn't disturb the list layout 
+      */}
+      {isLoading && (
+        <View style={styles.loaderWrapper}>
+          <LoaderBar />
         </View>
-      ) : (
-        <FlatList
-          data={data || []}
-          keyExtractor={(item) => item.SUBSCRIPTION_ID.toString()}
-          renderItem={({ item }) => <SubscriptionItem item={item} />}
-          // Added significant paddingBottom to prevent tab bar overlap
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl refreshing={isLoading} onRefresh={refetch} tintColor={Colors.skyblue} />
-          }
-        />
       )}
+
+      <FlatList
+        data={data || []}
+        keyExtractor={(item) => item.SUBSCRIPTION_ID.toString()}
+        renderItem={({ item }) => <SubscriptionItem item={item} />}
+        contentContainerStyle={GlobalStyles.listContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl 
+            refreshing={isLoading} 
+            onRefresh={refetch} 
+            // Hide native spinner since we have our custom LoaderBar
+            tintColor="transparent"
+            colors={['transparent']} 
+          />
+        }
+        ListEmptyComponent={
+          !isLoading ? (
+            <View style={GlobalStyles.emptyContainer}>
+              <MaterialCommunityIcons 
+                name="card-search-outline" 
+                size={60 * scale} 
+                color={Colors.border} 
+              />
+              <Text style={GlobalStyles.emptyText}>No subscriptions found.</Text>
+            </View>
+          ) : null
+        }
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: { 
-    flex: 1, 
-    backgroundColor: Colors.background,
-  },
-  listContent: {
-    padding: 16,
-    // Adjust this value based on your Tab Bar height (usually 60-90)
-    paddingBottom: Platform.OS === 'ios' ? 100 : 110, 
-  },
-  loaderContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 20,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E1E8ED',
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  idBadge: {
-    backgroundColor: '#fdf2e3',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  idValue: {
-    fontSize: 14,
-    fontFamily: Typography.fontBold,
-    color: Colors.primary,
-  },
-  statusBadge: {
-    backgroundColor: '#E8F5E9',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  statusText: {
-    fontSize: 11,
-    fontFamily: Typography.fontBold,
-    color: '#2E7D32',
-  },
-  cardBody: {
-    marginBottom: 15,
-  },
-  studentLabel: {
-    fontSize: 10,
-    fontFamily: Typography.fontBold,
-    color: Colors.textSecondary,
-    letterSpacing: 0.5,
-    marginBottom: 2,
-  },
-  studentName: {
-    fontSize: 20,
-    fontFamily: Typography.fontBold,
-    color: Colors.portaltext,
-    marginBottom: 6,
+  loaderWrapper: {
+    height: 4,
+    width: '100%',
+    position: 'absolute',
+    // Positions it exactly where the list starts below the header
+    top: Platform.OS === 'ios' ? 100 : 56, 
+    zIndex: 99,
   },
   courseWrapper: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    marginTop: 8,
   },
-  courseName: {
-    fontSize: 14,
-    fontFamily: Typography.regular,
-    color: Colors.textSecondary,
-    marginLeft: 6,
+  seeMoreBtn: {
+    marginTop: 4,
   },
-  cardFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#F0F3F5',
-  },
-  viewDetailText: {
-    fontSize: 13,
-    fontFamily: Typography.fontMedium,
-    color: Colors.skyblue,
+  seeMoreText: {
+    fontSize: 12 * scale,
+    fontFamily: Typography.fontBold,
+    color: Colors.primary,
   },
 });

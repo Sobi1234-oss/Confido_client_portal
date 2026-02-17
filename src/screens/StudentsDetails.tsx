@@ -1,17 +1,19 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { 
   View, 
   Text, 
   StyleSheet, 
   SafeAreaView, 
   StatusBar,
-  FlatList
+  FlatList,
+  TouchableOpacity
 } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import { Feather, FontAwesome5, MaterialCommunityIcons } from '@expo/vector-icons';
 import InternalHeader from '../components/headers/InternalHeader';
 import { useClientSubscriptionsQuery } from '../apis/queries';
 import { Colors, Typography } from '../constants/Theme';
+import { GlobalStyles, scale } from '../constants/GlobalStyles';
 
 export default function StudentDetailsScreen() {
   const route = useRoute<any>();
@@ -19,6 +21,15 @@ export default function StudentDetailsScreen() {
   const { student } = route.params; 
   
   const { data: subscriptionData } = useClientSubscriptionsQuery();
+
+  // State for expanding/collapsing course text
+  const [expandedItems, setExpandedItems] = useState<number[]>([]);
+
+  const toggleExpand = (index: number) => {
+    setExpandedItems(prev => 
+      prev.includes(index) ? prev.filter(i => i !== index) : [...prev, index]
+    );
+  };
 
   const activeSubscriptions = useMemo(() => {
     if (!student || !subscriptionData) return [];
@@ -30,34 +41,60 @@ export default function StudentDetailsScreen() {
 
   const cleanName = student.STUDENT_NAME?.replace(/^\d+\s*-\s*/, '').trim();
 
+  const SubscriptionItem = ({ item, index }: { item: any, index: number }) => {
+    const isLong = item.course?.length > 50;
+    const isExpanded = expandedItems.includes(index);
+    const displayText = isLong && !isExpanded 
+      ? `${item.course.substring(0, 50)}...` 
+      : item.course;
+
+    return (
+      <View style={styles.courseItem}>
+        <View style={styles.courseHeaderRow}>
+          <View style={styles.blueDot} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.courseText}>{displayText}</Text>
+            {isLong && (
+              <TouchableOpacity onPress={() => toggleExpand(index)} style={styles.seeMoreContainer}>
+                <Text style={styles.seeMoreText}>
+                  {isExpanded ? 'See Less' : 'See More'}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      </View>
+    );
+  };
+
   const ListHeader = () => (
-    <View style={styles.mainWhiteCard}>
+    <View style={GlobalStyles.card}>
       {/* 1. Profile Section */}
       <View style={styles.horizontalHeader}>
         <View style={styles.leftColumn}>
           <View style={styles.avatarCircle}>
-             <FontAwesome5 name="user-graduate" size={36} color={Colors.primary} />
+             <FontAwesome5 name="user-graduate" size={32 * scale} color={Colors.primary} />
           </View>
-          <View style={styles.idBadge}>
-            <Text style={styles.idText}>ID: {student.Student_id}</Text>
+          <View style={GlobalStyles.idBadge}>
+            <Text style={GlobalStyles.idValue}>ID: {student.Student_id}</Text>
           </View>
         </View>
 
         <View style={styles.rightColumn}>
-          <Text style={styles.mainName} numberOfLines={2}>{cleanName}</Text>
+          <Text style={GlobalStyles.mainTitle} numberOfLines={2}>{cleanName}</Text>
           
           <View style={styles.miniInfoRow}>
-            <Feather name="users" size={16} color={Colors.primary} style={styles.miniIcon} />
-            <View>
-              <Text style={styles.miniLabel}>CLIENT</Text>
-              <Text style={styles.miniValue}>{student.Client}</Text>
+            <Feather name="users" size={16 * scale} color={Colors.primary} style={styles.miniIcon} />
+            <View style={{ flex: 1 }}>
+              <Text style={GlobalStyles.label}>CLIENT</Text>
+              <Text style={styles.miniValue} numberOfLines={1}>{student.Client}</Text>
             </View>
           </View>
 
           <View style={[styles.miniInfoRow, { marginBottom: 0 }]}>
-            <Feather name="info" size={16} color={Colors.primary} style={styles.miniIcon} />
+            <Feather name="info" size={16 * scale} color={Colors.primary} style={styles.miniIcon} />
             <View>
-              <Text style={styles.miniLabel}>GENDER</Text>
+              <Text style={GlobalStyles.label}>GENDER</Text>
               <Text style={[styles.miniValue, { color: student.GENDER?.toLowerCase() === 'male' ? '#0288D1' : '#D81B60' }]}>
                 {student.GENDER}
               </Text>
@@ -66,9 +103,9 @@ export default function StudentDetailsScreen() {
         </View>
       </View>
 
-      <View style={styles.divider} />
+      <View style={GlobalStyles.divider} />
 
-      {/* 2. Subscriptions Section (Now inside the white card) */}
+      {/* 2. Subscriptions Section */}
       <View style={styles.rowBetween}>
         <Text style={styles.sectionTitle}>Active Subscriptions</Text>
         <View style={styles.countBadge}>
@@ -79,14 +116,11 @@ export default function StudentDetailsScreen() {
       <View style={styles.subscriptionWrapper}>
         {activeSubscriptions.length > 0 ? (
           activeSubscriptions.map((item: any, index: number) => (
-            <View key={index} style={styles.courseItem}>
-              <View style={styles.blueDot} />
-              <Text style={styles.courseText}>{item.course}</Text>
-            </View>
+            <SubscriptionItem key={index} item={item} index={index} />
           ))
         ) : (
           <View style={styles.emptyBox}>
-            <MaterialCommunityIcons name="folder-open-outline" size={40} color="#CBD5E1" />
+            <MaterialCommunityIcons name="folder-open-outline" size={40 * scale} color="#CBD5E1" />
             <Text style={styles.noDataText}>No active subscriptions found</Text>
           </View>
         )}
@@ -95,15 +129,15 @@ export default function StudentDetailsScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={GlobalStyles.safeArea}>
       <StatusBar barStyle="dark-content" />
       <InternalHeader title="Student Profile" onBackPress={() => navigation.goBack()} />
 
       <FlatList
-        data={[]} // Keep empty because everything is in the Header
+        data={[]}
         renderItem={null}
         ListHeaderComponent={ListHeader}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={GlobalStyles.listContent}
         showsVerticalScrollIndicator={false}
       />
     </SafeAreaView>
@@ -111,38 +145,19 @@ export default function StudentDetailsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { 
-    flex: 1, 
-    backgroundColor: Colors.background, 
-  },
-  listContent: { 
-    padding: 16,
-    paddingBottom: 110, 
-  },
-  mainWhiteCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-  },
   horizontalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   leftColumn: {
     alignItems: 'center',
-    marginRight: 24,
-    width: 100,
+    marginRight: 16 * scale,
+    width: '30%',
   },
   avatarCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 70 * scale,
+    height: 70 * scale,
+    borderRadius: (70 * scale) / 2,
     backgroundColor: '#F0F4FF',
     justifyContent: 'center',
     alignItems: 'center',
@@ -150,53 +165,24 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: '#F8FAFC',
   },
-  idBadge: {
-    backgroundColor: Colors.primary,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  idText: {
-    fontSize: 12,
-    fontFamily: Typography.fontBold,
-    color: '#FFF',
-  },
   rightColumn: {
     flex: 1,
-  },
-  mainName: {
-    fontSize: 22,
-    fontFamily: Typography.fontBold,
-    color: Colors.portaltext,
-    marginBottom: 16,
-    lineHeight: 28,
   },
   miniInfoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 12,
   },
   miniIcon: {
     marginRight: 10,
   },
-  miniLabel: {
-    fontSize: 10,
-    fontFamily: Typography.fontBold,
-    color: '#94A3B8',
-    letterSpacing: 0.8,
-  },
   miniValue: {
-    fontSize: 16,
+    fontSize: Math.max(14, 15 * scale),
     fontFamily: Typography.fontBold,
     color: Colors.portaltext,
   },
-  divider: {
-    height: 1.5,
-    backgroundColor: '#F1F5F9',
-    marginVertical: 24,
-  },
   sectionTitle: {
-    fontSize: 14,
+    fontSize: 13 * scale,
     fontFamily: Typography.fontBold,
     color: Colors.textPrimary,
     textTransform: 'uppercase',
@@ -205,7 +191,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 20, // Spacing before the subscription list starts
+    marginBottom: 16 * scale,
   },
   subscriptionWrapper: {
     width: '100%',
@@ -219,38 +205,50 @@ const styles = StyleSheet.create({
   countText: {
     color: Colors.skyblue,
     fontFamily: Typography.fontBold,
-    fontSize: 12,
+    fontSize: 11 * scale,
   },
   courseItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
     backgroundColor: '#dceaf7',
-    padding: 16,
+    padding: 14 * scale,
     borderRadius: 16,
     marginBottom: 10,
     borderWidth: 1,
     borderColor: '#EDF2F7',
+  },
+  courseHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
   },
   blueDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
     backgroundColor: Colors.skyblue,
-    marginRight: 14,
+    marginRight: 12,
+    marginTop: 6,
   },
   courseText: {
-    fontSize: 15,
+    fontSize: Math.max(14, 15 * scale),
     fontFamily: Typography.fontMedium,
     color: '#1E293B',
+    lineHeight: 20 * scale,
+  },
+  seeMoreContainer: {
+    marginTop: 4,
+  },
+  seeMoreText: {
+    color: Colors.primary,
+    fontFamily: Typography.fontBold,
+    fontSize: 12 * scale,
   },
   emptyBox: {
-    padding: 30,
+    padding: 30 * scale,
     alignItems: 'center',
     backgroundColor: '#F8FAFC',
     borderRadius: 16,
   },
   noDataText: {
-    fontSize: 14,
+    fontSize: 13 * scale,
     color: '#94A3B8',
     marginTop: 10,
     fontStyle: 'italic',

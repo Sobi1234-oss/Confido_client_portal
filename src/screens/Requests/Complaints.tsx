@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   View, 
   TouchableOpacity, 
   Text, 
   SafeAreaView, 
   StatusBar, 
-  Alert 
+  StyleSheet,
+  Dimensions
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -14,18 +15,23 @@ import { Feather } from '@expo/vector-icons';
 import InternalHeader from '../../components/headers/InternalHeader';
 import UniversalFlatList from '../../components/UniversalFlatList';
 import UniversalCreateModal from '../../components/modals/UniversalCreateModal';
-import UniversalEditModal from '../../components/modals/UniversalEditModal'; // Added Import
+import UniversalEditModal from '../../components/modals/UniversalEditModal';
+import SuccessModal from '../../components/SuccessModal'; // Import SuccessModal
 
 // Hooks & Store
 import { useComplaintListQuery } from '../../apis/queries';
 import { useCreateComplaintMutation } from '../../apis/queries'; 
-import { useUpdateComplaintMutation } from '../../apis/mutations'; // Added Import
+import { useUpdateComplaintMutation } from '../../apis/mutations';
 import useAuthStore from '../../store/authStore';
+import PrimaryButton from '../../components/buttons/PrimaryButtons';
 
 // Styles
 import { globalRequestStyles as styles } from './GlobalRequestStyles';
 
-// Pass onEdit prop to the item component
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const scale = SCREEN_WIDTH / 375;
+
+// --- Complaint Item Component ---
 const ComplaintItem = ({ item, onEdit }: { item: any; onEdit: (item: any) => void }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   
@@ -34,36 +40,33 @@ const ComplaintItem = ({ item, onEdit }: { item: any; onEdit: (item: any) => voi
   const isRejected = item.status?.toLowerCase() === 'rejected';
   const isCancelled = item.status?.toLowerCase() === 'cancelled';
   
-  const statusBg = isPending ? '#FFF3E0' : isApproved ? '#E8F5E9' : (isRejected || isCancelled) ? '#F5F5F5' : '#F5F5F5';
+  const statusBg = isPending ? '#FFF3E0' : isApproved ? '#E8F5E9' : (isRejected || isCancelled) ? '#FFEBEE' : '#F5F5F5';
   const statusText = isPending ? '#EF6C00' : isApproved ? '#2E7D32' : (isRejected || isCancelled) ? '#ff0101' : '#9CA3AF';
 
   const description = item.description || "No details provided.";
-  const displayedDescription = isExpanded ? description : description.slice(0, 50) + (description.length > 50 ? "..." : "");
-
+  const shouldShowSeeMore = description.length > 30;
+  const displayedDescription = isExpanded ? description : description.slice(0, 30);
   const formattedDate = item.created_at ? item.created_at.split('T')[0] : 'N/A';
 
   return (
     <View style={styles.itemInner}>
-      {/* Header Section: ID, Status, and Edit Icon */}
       <View style={styles.section}>
         <View style={styles.row}>
           <View style={styles.rowInner}>
-            <Text style={styles.label}>ID: </Text>
-            <Text style={styles.idValue}>{item.id}</Text>
+            <Text style={[styles.label, { fontSize: 12 * scale }]}>ID: </Text>
+            <Text style={[styles.idValue, { fontSize: 14 * scale }]}>{item.id}</Text>
           </View>
           
-          {/* Status and Edit Icon Row */}
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <View style={[styles.statusBadge, { backgroundColor: statusBg, marginRight: 10 }]}>
-              <Text style={[styles.statusLabel, { color: statusText }]}>{item.status}</Text>
+              <Text style={[styles.statusLabel, { color: statusText, fontSize: 10 * scale }]}>{item.status}</Text>
             </View>
             
-            {/* Edit Icon moved here */}
             <TouchableOpacity 
               onPress={() => onEdit(item)}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} // Makes it easier to tap
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              <Feather name="edit-3" size={18} color="#6366F1" />
+              <Feather name="edit-3" size={18 * scale} color="#6366F1" />
             </TouchableOpacity>
           </View>
         </View>
@@ -72,57 +75,72 @@ const ComplaintItem = ({ item, onEdit }: { item: any; onEdit: (item: any) => voi
 
       <View style={styles.section}>
         <View style={styles.rowInner}>
-          <Text style={styles.label}>Title: </Text>
-          <Text style={styles.valueText}>{item.title || 'No Title'}</Text>
+          <Text style={[styles.label, { fontSize: 12 * scale }]}>Title: </Text>
+          <Text style={[styles.valueText, { fontSize: 14 * scale }]}>{item.title || 'No Title'}</Text>
         </View>
         <View style={styles.divider} />
       </View>
 
       <View style={styles.section}>
         <View style={styles.rowInner}>
-          <Text style={styles.label}>Category: </Text>
-          <Text style={styles.valueText}>{item.complaint_type || 'General'}</Text>
+          <Text style={[styles.label, { fontSize: 12 * scale }]}>Category: </Text>
+          <Text style={[styles.valueText, { fontSize: 14 * scale }]}>{item.complaint_type || 'General'}</Text>
         </View>
         <View style={styles.divider} />
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.inlineContainer}>
-          <Text style={styles.label}>Descp: </Text>
-          <Text style={styles.valueText}>{displayedDescription}</Text>
-          {description.length > 50 && !isExpanded && (
-            <Text style={styles.seeMoreLink} onPress={() => setIsExpanded(true)}> See More</Text>
-          )}
+        <Text style={[styles.label, { fontSize: 12 * scale }]}>
+          Descp:{" "}
+          <Text style={[styles.valueText, { fontSize: 14 * scale, fontWeight: '400' }]}>
+            {displayedDescription}
+            {!isExpanded && shouldShowSeeMore ? "... " : " "}
+            {shouldShowSeeMore && (
+              <Text 
+                style={localStyles.seeMoreText} 
+                onPress={() => setIsExpanded(!isExpanded)}
+              >
+                {isExpanded ? "See Less" : "See More"}
+              </Text>
+            )}
+          </Text>
         </Text>
         <View style={styles.divider} />
       </View>
 
-      {/* Footer: Date Only */}
       <View style={styles.cardFooter}>
         <View style={styles.dateRow}>
-          <Feather name="calendar" size={14} color="#6B7280" style={{ marginRight: 6 }} />
-          <Text style={styles.label}>Date: </Text>
-          <Text style={styles.valueText}> {formattedDate}</Text>
+          <Feather name="calendar" size={14 * scale} color="#6B7280" style={{ marginRight: 6 }} />
+          <Text style={[styles.label, { fontSize: 12 * scale }]}>Date: </Text>
+          <Text style={[styles.valueText, { fontSize: 13 * scale }]}> {formattedDate}</Text>
         </View>
       </View>
     </View>
   );
 };
 
+// --- Main Screen Component ---
 export default function ComplaintsScreen() {
   const navigation = useNavigation<any>();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  
-  // New States for Edit Logic
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editInitialData, setEditInitialData] = useState<any>(null);
+
+  // --- NEW MODAL STATE ---
+  const [successModalVisible, setSuccessModalVisible] = useState(false);
+  const [successModalConfig, setSuccessModalConfig] = useState({ type: 'success', message: '' });
 
   const tenantId = useAuthStore((state) => state.user?.tenant_id);
   const clientId = useAuthStore((state) => state.user?.client_id);
 
-  const { data, isLoading, refetch } = useComplaintListQuery();
+  const { data: rawData, isLoading, refetch } = useComplaintListQuery();
   const { mutate: createMutate, isPending: createPending } = useCreateComplaintMutation(); 
-  const { mutate: updateMutate, isPending: updatePending } = useUpdateComplaintMutation(); // Hooking up update
+  const { mutate: updateMutate, isPending: updatePending } = useUpdateComplaintMutation();
+
+  const sortedData = useMemo(() => {
+    if (!rawData) return [];
+    return [...rawData].sort((a, b) => Number(b.id) - Number(a.id));
+  }, [rawData]);
 
   const complaintFields = [
     { name: "TITLE", label: "Complaint Title", type: "text", required: true },
@@ -152,16 +170,20 @@ export default function ComplaintsScreen() {
     createMutate(payload, {
       onSuccess: () => {
         setIsModalOpen(false);
-        Alert.alert("Success", "Complaint filed successfully!");
+        setSuccessModalConfig({ type: 'success', message: "Complaint filed successfully!" });
+        setSuccessModalVisible(true);
         refetch(); 
       },
       onError: (error: any) => {
-        Alert.alert("Error", error.response?.data?.message || "Failed to submit complaint.");
+        setSuccessModalConfig({ 
+            type: 'error', 
+            message: error.response?.data?.message || "Failed to submit complaint." 
+        });
+        setSuccessModalVisible(true);
       }
     });
   };
 
-  // Logic to open Edit Modal and set data
   const handleEditClick = (complaint: any) => {
     setEditInitialData({
       COMPLAINT_ID: complaint.id,
@@ -173,7 +195,6 @@ export default function ComplaintsScreen() {
     setIsEditModalOpen(true);
   };
 
-  // Logic to save Update
   const handleUpdateSave = (formData: any) => {
     const payload = {
       ...formData,
@@ -186,11 +207,16 @@ export default function ComplaintsScreen() {
     updateMutate(payload, {
       onSuccess: () => {
         setIsEditModalOpen(false);
-        Alert.alert("Success", "Complaint updated successfully!");
+        setSuccessModalConfig({ type: 'success', message: "Complaint updated successfully!" });
+        setSuccessModalVisible(true);
         refetch();
       },
       onError: (error: any) => {
-        Alert.alert("Error", error.response?.data?.message || "Update failed.");
+        setSuccessModalConfig({ 
+            type: 'error', 
+            message: error.response?.data?.message || "Update failed." 
+        });
+        setSuccessModalVisible(true);
       }
     });
   };
@@ -199,6 +225,28 @@ export default function ComplaintsScreen() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="dark-content" />
       
+      <InternalHeader title="Complaints" onBackPress={() => navigation.goBack()} />
+
+      <View style={[styles.topActions, { paddingHorizontal: 16 * scale }]}>
+        <PrimaryButton 
+          title="File Complaint" 
+          onPress={() => setIsModalOpen(true)} 
+        />
+      </View>
+
+      <View style={styles.listWrapper}>
+        <UniversalFlatList 
+          data={sortedData} 
+          isLoading={isLoading} 
+          onRefresh={refetch} 
+          renderItem={({ item }) => (
+            <ComplaintItem item={item} onEdit={handleEditClick} /> 
+          )} 
+        />
+      </View>
+
+      {/* --- MODALS SECTION --- */}
+
       <UniversalCreateModal 
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -208,7 +256,6 @@ export default function ComplaintsScreen() {
         isPending={createPending}
       />
 
-      {/* Added UniversalEditModal */}
       <UniversalEditModal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
@@ -216,30 +263,24 @@ export default function ComplaintsScreen() {
         onSave={handleUpdateSave}
         initialData={editInitialData}
         isPending={updatePending}
-        fields={complaintFields} // Reusing fields definition
+        fields={complaintFields}
       />
 
-      <InternalHeader title="Complaints" onBackPress={() => navigation.goBack()} />
-
-      <View style={styles.topActions}>
-        <TouchableOpacity 
-          style={styles.lightCreateBtn} 
-          onPress={() => setIsModalOpen(true)}
-        >
-          <Text style={styles.lightCreateBtnText}>File Complaint</Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.listWrapper}>
-        <UniversalFlatList 
-          data={data} 
-          isLoading={isLoading} 
-          onRefresh={refetch} 
-          renderItem={({ item }) => (
-            <ComplaintItem item={item} onEdit={handleEditClick} /> 
-          )} 
-        />
-      </View>
+      {/* PLACED AT ROOT FOR Z-INDEX PRIORITY */}
+      <SuccessModal
+        show={successModalVisible}
+        onClose={() => setSuccessModalVisible(false)}
+        type={successModalConfig.type as any}
+        message={successModalConfig.message}
+      />
     </SafeAreaView>
   );
 }
+
+const localStyles = StyleSheet.create({
+  seeMoreText: {
+    color: '#6366F1',
+    fontSize: 13 * scale,
+    fontWeight: 'bold',
+  }
+});

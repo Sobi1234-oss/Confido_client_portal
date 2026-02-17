@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, StyleSheet, SafeAreaView, TouchableOpacity, Text } from 'react-native';
 import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
 import { Colors, Typography } from '../constants/Theme';
+import { GlobalStyles } from '../constants/GlobalStyles';
 import InternalHeader from '../components/headers/InternalHeader';
 import SubscriptionInfoTab from '../components/subscriptiontabs/SubscriptionInfoTab';
 import AttendanceSummaryTab from '../components/subscriptiontabs/AttendanceSummaryTab';
@@ -26,7 +27,6 @@ export default function SubscriptionDetailScreen() {
     return `${d}-${m}-${y}`;
   };
 
-
   const [dates, setDates] = useState({ 
     from: '01-JAN-2024', 
     to: formatDateForAPI(new Date()) 
@@ -37,22 +37,27 @@ export default function SubscriptionDetailScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={GlobalStyles.safeArea}>
       <InternalHeader title="Subscription Detail" onBackPress={() => navigation.goBack()} />
       
-      <View style={styles.tabBar}>
+      <View style={GlobalStyles.tabBar}>
         {(['Details', 'Attendance', 'History'] as const).map((tab) => (
           <TouchableOpacity 
             key={tab}
-            style={[styles.tabItem, activeTab === tab && styles.activeTabItem]}
+            style={[GlobalStyles.tabItem, activeTab === tab && GlobalStyles.activeTabItem]}
             onPress={() => setActiveTab(tab)}
           >
-            <Text style={[styles.tabText, activeTab === tab && styles.activeTabText]}>{tab}</Text>
+            <Text style={[
+              styles.tabText, 
+              activeTab === tab && styles.activeTabText
+            ]}>
+              {tab}
+            </Text>
           </TouchableOpacity>
         ))}
       </View>
 
-      <View style={styles.contentContainer}>
+      <View style={GlobalStyles.safeArea}>
         {activeTab === 'Details' && (
           <SubscriptionInfoTab subscriptionId={subscriptionId} />
         )}
@@ -76,17 +81,13 @@ export default function SubscriptionDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: Colors.background },
-  contentContainer: { flex: 1 },
-  tabBar: {
-    flexDirection: 'row',
-    backgroundColor: Colors.white,
-    paddingTop: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',marginTop:10
+  tabText: { 
+    fontFamily: Typography.fontMedium, 
+    color: '#999', 
+    fontSize: 14 
   },
-  tabItem: { flex: 1, alignItems: 'center', paddingVertical: 12 },
-  activeTabItem: { borderBottomWidth: 3, borderBottomColor: Colors.primary },
-  tabText: { fontFamily: Typography.fontMedium, color: '#999', fontSize: 14 },
-  activeTabText: { color: Colors.primary, fontFamily: Typography.fontBold },
+  activeTabText: { 
+    color: Colors.primary, 
+    fontFamily: Typography.fontBold 
+  },
 });

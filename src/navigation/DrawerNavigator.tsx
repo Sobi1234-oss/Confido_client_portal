@@ -8,6 +8,7 @@ import { Image } from 'react-native';
 const Drawer = createDrawerNavigator();
 
 export default function DrawerNavigator() {
+  
   return (
     <Drawer.Navigator
       drawerContent={(props) => <CustomDrawerContent {...props} />}

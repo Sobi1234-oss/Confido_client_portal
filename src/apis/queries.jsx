@@ -1,8 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import * as api from './apiFunctions';
 import useAuthStore from '../store/authStore';
 import { fetchTenantConfig } from './configApi';
-
+import { fetchMobileAppConfig } from './mobileAppConfigApi';
+import useMobileAppConfigStore from '../store/mobileAppConfigStore';
 export const useTenantConfigQuery = (tenantId) => {
   return useQuery({
     queryKey: ['tenantConfig', tenantId],
@@ -11,6 +13,25 @@ export const useTenantConfigQuery = (tenantId) => {
     staleTime: Infinity, 
     retry: 1,
   });
+};
+export const useMobileAppConfigQuery = () => {
+  const setConfig = useMobileAppConfigStore((state) => state.setConfig);
+  
+  const query = useQuery({
+    queryKey: ['mobileAppConfig'],
+    queryFn: fetchMobileAppConfig,
+    staleTime: Infinity, 
+    gcTime: Infinity, // Keep in cache
+    retry: 1,
+  });
+
+  useEffect(() => {
+    if (query.data) {
+      setConfig(query.data);
+    }
+  }, [query.data, setConfig]);
+
+  return query;
 };
 // GET Profile Hook
 export const useClientProfileQuery = () => {
